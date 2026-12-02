@@ -30,7 +30,10 @@ function AddMemberDialog({ open, onClose, plans, onSaved }) {
   const toast = useToast();
   const active = plans.filter((p) => p.status === 'Active');
   const empty = { kind: 'new', firstName: '', lastName: '', email: '', phoneNumber: '', gender: 'Prefer not to say', birthdate: '', fitnessGoal: 'General Fitness', address: '', emergencyContact: '', password: '', planId: '', method: 'Cash', referenceNumber: '', isStudent: false, school: '', memberSince: '', startDate: '', endDate: '', amountPaid: '', paymentDate: '', recordPayment: true };
-  const [f, setF, clearDraft] = useDraft('gymora:draft:add-member', empty);
+  const { role } = useAuth();
+  const isAdmin = role === 'admin';
+  const [draft, setF, clearDraft] = useDraft('gymora:draft:add-member', empty);
+  const f = isAdmin ? draft : { ...draft, kind: 'new' };
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const existing = f.kind === 'existing';
@@ -89,10 +92,10 @@ function AddMemberDialog({ open, onClose, plans, onSaved }) {
           </Alert>
         ) : (
           <Stack spacing={2} sx={{ mt: 1 }}>
-            <ToggleButtonGroup exclusive fullWidth value={f.kind} onChange={(_, v) => v && setF({ ...f, kind: v })} aria-label="Member type">
+            {isAdmin && <ToggleButtonGroup exclusive fullWidth value={f.kind} onChange={(_, v) => v && setF({ ...f, kind: v })} aria-label="Member type">
               <ToggleButton value="new" sx={{ textTransform: 'none', fontWeight: 700 }}>New member</ToggleButton>
               <ToggleButton value="existing" sx={{ textTransform: 'none', fontWeight: 700 }}>Existing member</ToggleButton>
-            </ToggleButtonGroup>
+            </ToggleButtonGroup>}
             {existing && <Alert severity="info">Use this for people who were already members before the gym started using GYMORA. Enter their original join date and their current membership so their remaining days carry over.</Alert>}
             <Grid cols={{ xs: 1, sm: 2 }}>
               <NameField label="First name" value={f.firstName} onChange={set('firstName')} required />

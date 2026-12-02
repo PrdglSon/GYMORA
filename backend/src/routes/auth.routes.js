@@ -10,6 +10,7 @@ import { memberDTO, coachDTO, staffDTO, fullName } from '../utils/format.js';
 import { upload, saveFile } from '../utils/upload.js';
 import { audit } from '../utils/audit.js';
 import { env } from '../config/env.js';
+import { emailInUse, EMAIL_TAKEN } from '../models/account.js';
 
 const r = Router();
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 50, standardHeaders: true, legacyHeaders: false, message: { message: 'Too many attempts. Try again in a few minutes.' } });
@@ -76,6 +77,7 @@ r.post('/register-gym', limiter, upload.single('logo'), ah(async (req, res) => {
   requireFields(req.body, ['gymName', 'firstName', 'lastName', 'email', 'password']);
   if (String(req.body.password).length < 8) throw new ApiError(400, 'Password must be at least 8 characters.');
   if (req.file && !req.file.mimetype.startsWith('image/')) throw new ApiError(400, 'The logo must be a JPG, PNG, WEBP or GIF image.');
+  if (await emailInUse(req.body.email)) throw new ApiError(409, EMAIL_TAKEN);
   const status = env.autoApproveGyms ? 'active' : 'pending';
   const { gym, admin } = await createGymWithOwner({
     status,

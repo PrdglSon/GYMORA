@@ -39,28 +39,35 @@ import { useToast } from '../context/ToastContext';
 import api, { errMsg } from '../api';
 import { brand } from '../theme';
 
-const ADMIN_NAV = [
-  ['', 'Dashboard', HomeOutlined], ['members', 'Members', PeopleOutline], ['attendance', 'Attendance', EventNoteOutlined], ['programs', 'Programs', FitnessCenterOutlined],
-  ['coaches', 'Coaches', SportsOutlined], ['bookings', 'Coach Bookings', EventAvailableOutlined], ['billing', 'Payments & Billing', CreditCardOutlined], ['pos', 'Point of Sale', PointOfSaleOutlined], ['inventory', 'Inventory', Inventory2Outlined],
-  ['equipment', 'Equipment', BuildOutlined], ['incidents', 'Incident Reports', ReportProblemOutlined], ['support', 'Customer Support', SupportAgentOutlined], ['notifications', 'Notification Management', CampaignOutlined],
-  ['community', 'Community', ForumOutlined], ['reports', 'Reports & Analytics', InsightsOutlined], ['settings', 'System Settings', SettingsOutlined], ['audit', 'Audit Logs', ManageSearchOutlined],
+const ADMIN_GROUPS = [
+  ['Overview', [['', 'Dashboard', HomeOutlined], ['reports', 'Reports & Analytics', InsightsOutlined]]],
+  ['Members & Attendance', [['members', 'Members', PeopleOutline], ['attendance', 'Attendance', EventNoteOutlined]]],
+  ['Coaching & Programs', [['programs', 'Programs', FitnessCenterOutlined], ['coaches', 'Coaches', SportsOutlined], ['bookings', 'Coach Bookings', EventAvailableOutlined]]],
+  ['Sales & Payments', [['billing', 'Payments & Billing', CreditCardOutlined], ['pos', 'Point of Sale', PointOfSaleOutlined], ['inventory', 'Inventory', Inventory2Outlined]]],
+  ['Facility & Support', [['equipment', 'Equipment', BuildOutlined], ['incidents', 'Incident Reports', ReportProblemOutlined], ['support', 'Customer Support', SupportAgentOutlined]]],
+  ['Communication', [['notifications', 'Notification Management', CampaignOutlined], ['community', 'Community', ForumOutlined], ['inbox', 'My Notifications', NotificationsNoneOutlined]]],
+  ['Administration', [['settings', 'System Settings', SettingsOutlined], ['audit', 'Audit Logs', ManageSearchOutlined]]],
 ];
 const STAFF_PAGES = ['', 'members', 'attendance', 'bookings', 'billing', 'pos', 'inventory', 'equipment', 'incidents', 'support', 'community', 'inbox'];
+const onlyPages = (groups, pages) => groups.map(([g, items]) => [g, items.filter(([p]) => pages.includes(p))]).filter(([, items]) => items.length);
 
 const NAV = {
   member: [
-    ['', 'Dashboard', HomeOutlined], ['programs', 'Programs', FitnessCenterOutlined], ['coaches', 'Find a Coach', PersonSearchOutlined], ['bookings', 'Bookings', EventAvailableOutlined], ['progress', 'Progress', BarChartOutlined],
-    ['community', 'Community', ForumOutlined], ['messages', 'Messages', ChatBubbleOutline], ['payments', 'Payments', CreditCardOutlined], ['help', 'Help & Reports', HelpOutline],
-    ['notifications', 'Notifications', NotificationsNoneOutlined], ['profile', 'Profile', PersonOutline],
+    ['Home', [['', 'Dashboard', HomeOutlined]]],
+    ['Training', [['programs', 'Programs', FitnessCenterOutlined], ['coaches', 'Find a Coach', PersonSearchOutlined], ['bookings', 'Bookings', EventAvailableOutlined], ['progress', 'Progress', BarChartOutlined]]],
+    ['Connect', [['messages', 'Messages', ChatBubbleOutline], ['community', 'Community', ForumOutlined], ['notifications', 'Notifications', NotificationsNoneOutlined]]],
+    ['My Account', [['payments', 'Payments', CreditCardOutlined], ['profile', 'Profile', PersonOutline], ['help', 'Help & Reports', HelpOutline]]],
   ],
   coach: [
-    ['', 'Dashboard', HomeOutlined], ['schedule', 'My Schedule', CalendarMonthOutlined], ['bookings', 'Bookings', EventAvailableOutlined], ['clients', 'My Clients', PeopleOutline], ['programs', 'Programs', EventNoteOutlined],
-    ['progress', 'Client Progress', BarChartOutlined], ['attendance', 'Attendance', QrCode2Outlined], ['messages', 'Messages', ChatBubbleOutline], ['community', 'Community', ForumOutlined],
-    ['help', 'Help & Reports', HelpOutline], ['notifications', 'Notifications', NotificationsNoneOutlined], ['profile', 'Profile', PersonOutline],
+    ['Home', [['', 'Dashboard', HomeOutlined]]],
+    ['Coaching', [['schedule', 'My Schedule', CalendarMonthOutlined], ['bookings', 'Bookings', EventAvailableOutlined], ['programs', 'Programs', EventNoteOutlined], ['attendance', 'Attendance', QrCode2Outlined]]],
+    ['Clients', [['clients', 'My Clients', PeopleOutline], ['progress', 'Client Progress', BarChartOutlined], ['messages', 'Messages', ChatBubbleOutline]]],
+    ['Connect', [['community', 'Community', ForumOutlined], ['notifications', 'Notifications', NotificationsNoneOutlined]]],
+    ['My Account', [['profile', 'Profile', PersonOutline], ['help', 'Help & Reports', HelpOutline]]],
   ],
-  admin: [...ADMIN_NAV, ['inbox', 'My Notifications', NotificationsNoneOutlined]],
-  receptionist: [...ADMIN_NAV.filter(([p]) => STAFF_PAGES.includes(p)), ['inbox', 'My Notifications', NotificationsNoneOutlined]],
-  platform: [['', 'Gyms', ApartmentOutlined]],
+  admin: ADMIN_GROUPS,
+  receptionist: onlyPages(ADMIN_GROUPS, STAFF_PAGES),
+  platform: [['Platform', [['', 'Gyms', ApartmentOutlined]]]],
 };
 const ROLE_LABEL = { member: 'Member', coach: 'Coach', admin: 'Administrator', receptionist: 'Staff', platform: 'Platform Admin' };
 const SIDEBAR = 252;
@@ -108,7 +115,7 @@ export default function AppShell() {
   const [head, setHead] = useState({ title: '', sub: '' });
 
   const base = homeFor(role);
-  const items = NAV[role] || [];
+  const groups = NAV[role] || [];
   const signOut = () => {
     const portal = portalOf(role);
     logout();
@@ -122,14 +129,23 @@ export default function AppShell() {
       <Box sx={{ px: 1, pt: 0.5 }}><GymBrand gym={gym} height={28} maxWidth={200} onClick={() => navigate(base)} /></Box>
       {gym?.logoUrl && <Typography variant="caption" color="text.secondary" sx={{ px: 1, mt: 0.8 }}>{gym.name}</Typography>}
       <Box sx={{ px: 1, mt: 0.5 }}><StatusChip label={`${ROLE_LABEL[role]} portal`} color={role === 'admin' ? 'amber' : role === 'receptionist' ? 'blue' : 'grey'} /></Box>
-      <List sx={{ mt: 1.5, display: 'flex', flexDirection: 'column', gap: 0.3 }}>
-        {items.map(([path, label, Icon]) => (
-          <ListItemButton key={path} component={NavLink} to={path ? `${base}/${path}` : base} end={!path} selected={path ? location.pathname.startsWith(`${base}/${path}`) : location.pathname === base} sx={{ py: 0.8 }}>
-            <ListItemIcon sx={{ minWidth: 36, color: brand.ink }}><Icon fontSize="small" /></ListItemIcon>
-            <ListItemText primary={label} primaryTypographyProps={{ fontWeight: 600, fontSize: 14 }} />
-          </ListItemButton>
+      <Box component="nav" aria-label="Main menu" sx={{ mt: 1 }}>
+        {groups.map(([group, items], gi) => (
+          <Box key={group} sx={{ mt: gi ? 1.5 : 0.5 }}>
+            {groups.length > 1 && (
+              <Typography sx={{ px: 1.5, pb: 0.5, fontSize: 10.5, fontWeight: 800, letterSpacing: 0.9, textTransform: 'uppercase', color: 'text.secondary' }}>{group}</Typography>
+            )}
+            <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+              {items.map(([path, label, Icon]) => (
+                <ListItemButton key={path} component={NavLink} to={path ? `${base}/${path}` : base} end={!path} selected={path ? location.pathname.startsWith(`${base}/${path}`) : location.pathname === base} sx={{ py: 0.7 }}>
+                  <ListItemIcon sx={{ minWidth: 36, color: brand.ink }}><Icon fontSize="small" /></ListItemIcon>
+                  <ListItemText primary={label} primaryTypographyProps={{ fontWeight: 600, fontSize: 14 }} />
+                </ListItemButton>
+              ))}
+            </List>
+          </Box>
         ))}
-      </List>
+      </Box>
       <Box sx={{ mt: 'auto', pt: 2, borderTop: `1px solid ${brand.line}` }}>
         <Button fullWidth variant="outlined" startIcon={<LogoutOutlined />} onClick={signOut}>Log out</Button>
       </Box>

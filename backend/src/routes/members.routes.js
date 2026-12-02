@@ -120,6 +120,7 @@ r.post('/', allow(...STAFF), ah(async (req, res) => {
   if (req.body.password && String(req.body.password).length < 8) throw new ApiError(400, 'Password must be at least 8 characters.');
   const password = req.body.password || `Gym${crypto.randomBytes(3).toString('hex')}!`;
   const existing = req.body.existing === true;
+  if (existing && req.role !== 'admin') throw new ApiError(403, 'Only the gym administrator can add existing members.');
   const memberSince = existing ? parseDay(req.body.memberSince, 'Member since') : null;
   if (memberSince && memberSince > startOfDay()) throw new ApiError(400, 'Member since cannot be a future date.');
   let existingPlan = null;

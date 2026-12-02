@@ -151,8 +151,8 @@ export default function Inventory() {
             </TextField>
           </Stack>
           <Stack direction="row" spacing={1.5} alignItems="center">
-            {!admin && <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 260 }}>Staff can add and restock products. Only administrators can edit products, adjust stock or void sales.</Typography>}
-            <Button variant="contained" startIcon={<AddIcon />} onClick={() => openEdit(null)}>Add product</Button>
+            {!admin && <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 280 }}>Staff can restock products. The administrator adds and edits products.</Typography>}
+            {admin && <Button variant="contained" startIcon={<AddIcon />} onClick={() => openEdit(null)}>Add product</Button>}
           </Stack>
         </Stack>
         <DataState {...p} onRetry={p.reload}>

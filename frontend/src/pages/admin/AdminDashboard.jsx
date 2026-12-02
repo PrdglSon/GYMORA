@@ -45,8 +45,8 @@ export default function AdminDashboard() {
             <StatCard label="Today's sales" value={peso0(x.cards.salesToday)} delta={[x.cards.salesToday, x.cards.salesYesterday]} />
             <StatCard label="Outstanding payments" value={peso0(x.cards.unpaidTotal)} sub={`${x.cards.unpaidCount} unpaid invoices`} subColor={brand.orange} />
           </Grid>
-          <Grid cols={{ xs: 1, md: '2fr 1fr' }}>
-            <Section title="Operational overview" action={<StatusChip label="Last 30 days" />}>
+          <Grid cols={{ xs: 1, md: role === 'admin' ? '2fr 1fr' : '1fr' }}>
+            {role === 'admin' && <Section title="Operational overview" action={<StatusChip label="Last 30 days" />}>
               <Grid cols={{ xs: 1, sm: '150px 1fr' }}>
                 <Stack spacing={0.5}>
                   {TABS.map(([k, label]) => <Button key={k} size="small" onClick={() => setTab(k)} sx={{ justifyContent: 'flex-start', color: brand.ink, bgcolor: tab === k ? brand.yellowSoft : 'transparent' }}>{label}</Button>)}
@@ -57,7 +57,7 @@ export default function AdminDashboard() {
                   <LineChart height={200} money={tab === 'revenue'} labels={x.series[tab].map((v) => fdm(v.date))} series={[{ label: TABS.find((t) => t[0] === tab)[1], data: x.series[tab].map((v) => v.value), color: brand.orange, fill: true }]} />
                 </Box>
               </Grid>
-            </Section>
+            </Section>}
             <Section title="Today's attendance summary" action={<Button size="small" onClick={() => go('attendance')}>Manage →</Button>}>
               <Stack spacing={1.5}>
                 {[[x.cards.membersToday, 'Members checked in', brand.green], [x.cards.walkinsToday, 'Walk-in guests', brand.yellow], [x.cards.checkinsToday, 'Total check-ins', brand.blue], [x.cards.inGymNow, 'In the gym now', brand.orange]].map(([v, l, c]) => (

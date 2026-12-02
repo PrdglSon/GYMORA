@@ -49,7 +49,7 @@ r.get('/products', ah(async (req, res) => {
   res.json(await Product.find(filter).sort({ category: 1, productName: 1 }));
 }));
 
-r.post('/products', upload.single('image'), ah(async (req, res) => {
+r.post('/products', allow('admin'), upload.single('image'), ah(async (req, res) => {
   requireFields(req.body, ['productName', 'category', 'price']);
   const p = await Product.create({ gym: req.gymId, sku: req.body.sku || (await nextCode(req.gymId, 'sku')), ...pick(req.body, FIELDS), stockQuantity: 0, imageUrl: req.file ? await saveFile(req.file, 'products') : undefined });
   const initial = Number(req.body.stockQuantity) || 0;

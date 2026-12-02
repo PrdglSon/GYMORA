@@ -140,11 +140,13 @@ export default function Billing() {
   const s = sum.data;
   return (
     <Stack spacing={2}>
-      <Grid cols={{ xs: 1, sm: 3, lg: 5 }}>
+      <Grid cols={role === 'admin' ? { xs: 1, sm: 3, lg: 5 } : { xs: 1, sm: 2 }}>
+        {role === 'admin' && <>
         <StatCard label="Revenue (30 days)" value={s ? peso0(s.revenue30) : '—'} sub="all paid transactions" />
         <StatCard label="Memberships" value={s ? peso0(s.membership30) : '—'} sub="last 30 days" />
         <StatCard label="Walk-ins" value={s ? peso0(s.walkin30) : '—'} sub="last 30 days" />
         <StatCard label="Retail & other" value={s ? peso0(s.retail30 + s.other30) : '—'} sub={s ? `POS ${peso0(s.retail30)} · other ${peso0(s.other30)}` : ''} />
+        </>}
         <StatCard label="Unpaid" value={s ? peso0(s.unpaidTotal) : '—'} sub={s ? `${s.unpaidCount} invoices` : ''} subColor={brand.orange} />
       </Grid>
       <Section title="GCash received today" action={<Typography variant="caption" color="text.secondary">{fdate(new Date())}</Typography>}>
