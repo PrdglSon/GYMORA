@@ -54,8 +54,31 @@ r.delete('/gyms/:id', ah(async (req, res) => {
 }));
 
 r.get('/stats', ah(async (req, res) => {
-  const [gyms, active, pending, members, coaches, staff] = await Promise.all([Gym.countDocuments(), Gym.countDocuments({ status: 'active' }), Gym.countDocuments({ status: 'pending' }), Member.countDocuments(), Coach.countDocuments(), StaffAdmin.countDocuments()]);
-  res.json({ gyms, active, pending, accounts: members + coaches + staff });
+  const since = new Date();
+  since.setDate(1);
+  since.setHours(0, 0, 0, 0);
+  since.setMonth(since.getMonth() - 5);
+  const [gyms, active, pending, suspended, members, coaches, staff, admins, newGyms, newMembers, perGym] = await Promise.all([
+    Gym.countDocuments(), Gym.countDocuments({ status: 'active' }), Gym.countDocuments({ status: 'pending' }), Gym.countDocuments({ status: 'suspended' }),
+    Member.countDocuments(), Coach.countDocuments(), StaffAdmin.countDocuments({ role: 'receptionist' }), StaffAdmin.countDocuments({ role: 'admin' }),
+    Gym.find({ createdAt: { $gte: since } }).select('createdAt').lean(),
+    Member.find({ createdAt: { $gte: since } }).select('createdAt').lean(),
+    Member.aggregate([{ $group: { _id: '$gym', n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 5 }]),
+  ]);
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(since);
+    d.setMonth(since.getMonth() + i);
+    return { key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, label: d.toLocaleDateString('en-PH', { month: 'short', year: 'numeric' }) };
+  });
+  const bucket = (docs) => months.map((m) => docs.filter((x) => { const d = new Date(x.createdAt); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` === m.key; }).length);
+  const names = Object.fromEntries((await Gym.find({ _id: { $in: perGym.map((x) => x._id) } }).select('name').lean()).map((g) => [String(g._id), g.name]));
+  res.json({
+    gyms, active, pending, suspended,
+    accounts: members + coaches + staff + admins,
+    accountsByType: { 'Gym Administrators': admins, 'Front Desk Staff': staff, 'Fitness Coaches': coaches, 'Gym Members': members },
+    growth: { labels: months.map((m) => m.label), gyms: bucket(newGyms), members: bucket(newMembers) },
+    topGyms: perGym.map((x) => ({ name: names[String(x._id)] || 'Deleted gym', members: x.n })),
+  });
 }));
 
 export default r;

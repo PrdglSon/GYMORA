@@ -41,6 +41,24 @@ export default function CoachDashboard() {
               <Typography variant="caption" color="text.secondary">Members see this live. Change it at the top right.</Typography>
             </Section>
           </Grid>
+          {x.bookings && (
+            <Section title={`My session bookings · ${x.bookings.month}`} action={<Button size="small" onClick={() => navigate('/coach/bookings')}>Open bookings</Button>}>
+              <Grid cols={{ xs: 2, md: 5 }}>
+                {[
+                  ['Waiting for you', x.bookings.pending, x.bookings.pending ? brand.orange : undefined],
+                  ['Upcoming (approved)', x.bookings.upcoming],
+                  ['Completed', x.bookings.completed, brand.green],
+                  ['No-shows', x.bookings.noShow, x.bookings.noShow ? brand.red : undefined],
+                  ['Show-up rate', x.bookings.showUpRate == null ? '—' : `${x.bookings.showUpRate}%`],
+                ].map(([label, value, color]) => (
+                  <Box key={label} sx={{ p: 1.5, borderRadius: 2, bgcolor: brand.fill }}>
+                    <Typography sx={{ fontSize: 11, fontWeight: 800, letterSpacing: 0.5, textTransform: 'uppercase', color: 'text.secondary' }}>{label}</Typography>
+                    <Typography sx={{ fontSize: 22, fontWeight: 800, color: color || 'text.primary' }}>{value}</Typography>
+                  </Box>
+                ))}
+              </Grid>
+            </Section>
+          )}
           <Grid cols={{ xs: 1, md: '2fr 1fr' }}>
             <Section title="Client activity overview" action={<StatusChip label="Last 30 days" />}>
               <Grid cols={{ xs: 1, sm: '1fr 130px' }} sx={{ alignItems: 'center' }}>

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { Payment, PosTransaction, PosItem, Attendance, Member, FitnessProgram, ProgramSchedule, Enrollment, Product, IncidentReport, Inquiry, Equipment, Coach, MembershipPlan, Expense, GcashEntry } from '../models/index.js';
+import { Payment, PosTransaction, PosItem, Attendance, Member, FitnessProgram, ProgramSchedule, Enrollment, Product, IncidentReport, Inquiry, Equipment, Coach, MembershipPlan, Expense, GcashEntry, Booking } from '../models/index.js';
 import { monthRange } from '../utils/month.js';
 import { protect, allow, STAFF } from '../middleware/auth.js';
 import { ah } from '../utils/http.js';
@@ -240,6 +240,13 @@ r.get('/coach', allow('coach'), ah(async (req, res) => {
   const visits = await Attendance.find({ member: { $in: ids }, timeIn: { $gte: since } }).select('timeIn member').lean();
   const cut = addDays(startOfDay(), -req.gym.settings.inactiveDays);
   const members = await Member.find({ _id: { $in: ids } }).select('firstName lastName lastVisitAt memberCode fitnessGoal').lean();
+  const month = monthRange();
+  const [byStatus, upcomingBookings] = await Promise.all([
+    Booking.aggregate([{ $match: { gym: req.gymId, coach: req.coach._id, sessionDate: { $gte: month.start, $lt: month.end } } }, { $group: { _id: '$status', n: { $sum: 1 } } }]),
+    Booking.countDocuments({ gym: req.gymId, coach: req.coach._id, status: 'Approved', sessionDate: { $gte: startOfDay() } }),
+  ]);
+  const bs = Object.fromEntries(byStatus.map((b) => [b._id, b.n]));
+  const finished = (bs.Completed || 0) + (bs['No-show'] || 0);
   const per = {};
   visits.forEach((v) => (per[String(v.member)] = (per[String(v.member)] || 0) + 1));
   res.json({
@@ -250,6 +257,7 @@ r.get('/coach', allow('coach'), ah(async (req, res) => {
     checkins: seriesByDay(visits, 'timeIn', 30),
     recentClients: members.map((m) => ({ _id: m._id, name: fullName(m), memberCode: m.memberCode, fitnessGoal: m.fitnessGoal, lastVisitAt: m.lastVisitAt, visits30: per[String(m._id)] || 0, active: !!(m.lastVisitAt && new Date(m.lastVisitAt) >= cut) })).sort((a, b) => new Date(b.lastVisitAt || 0) - new Date(a.lastVisitAt || 0)).slice(0, 8),
     availabilityStatus: req.coach.availabilityStatus,
+    bookings: { month: month.label, pending: bs.Pending || 0, approved: bs.Approved || 0, completed: bs.Completed || 0, noShow: bs['No-show'] || 0, upcoming: upcomingBookings, showUpRate: finished ? Math.round(((bs.Completed || 0) / finished) * 100) : null },
   });
 }));
 
