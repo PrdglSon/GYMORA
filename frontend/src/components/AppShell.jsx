@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Box, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Stack, Typography, Menu, MenuItem, Divider, Select, useMediaQuery, Button } from '@mui/material';
+import { Box, Collapse, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Stack, Tooltip, Typography, Menu, MenuItem, Divider, Select, useMediaQuery, Button } from '@mui/material';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import KeyboardDoubleArrowLeft from '@mui/icons-material/KeyboardDoubleArrowLeft';
+import KeyboardDoubleArrowRight from '@mui/icons-material/KeyboardDoubleArrowRight';
 import MenuIcon from '@mui/icons-material/Menu';
 import HomeOutlined from '@mui/icons-material/HomeOutlined';
 import PeopleOutline from '@mui/icons-material/PeopleOutline';
@@ -71,6 +74,25 @@ const NAV = {
 };
 const ROLE_LABEL = { member: 'Member', coach: 'Coach', admin: 'Administrator', receptionist: 'Staff', platform: 'Platform Admin' };
 const SIDEBAR = 252;
+const RAIL = 76;
+const store = {
+  get(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null ? fallback : JSON.parse(v);
+    } catch {
+      return fallback;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      return undefined;
+    }
+    return undefined;
+  },
+};
 
 const TitleContext = createContext(() => {});
 export function usePageTitle(title, sub) {
@@ -113,6 +135,17 @@ export default function AppShell() {
   const [menu, setMenu] = useState(null);
   const [pw, setPw] = useState(false);
   const [head, setHead] = useState({ title: '', sub: '' });
+  const [mini, setMiniRaw] = useState(() => store.get('gymora:sidebar:mini', false));
+  const [closed, setClosedRaw] = useState(() => store.get(`gymora:sidebar:closed:${role}`, {}));
+  const setMini = (v) => {
+    setMiniRaw(v);
+    store.set('gymora:sidebar:mini', v);
+  };
+  const toggleGroup = (g) => setClosedRaw((c) => {
+    const next = { ...c, [g]: !c[g] };
+    store.set(`gymora:sidebar:closed:${role}`, next);
+    return next;
+  });
 
   const base = homeFor(role);
   const groups = NAV[role] || [];
@@ -123,31 +156,67 @@ export default function AppShell() {
   };
 
   useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    const active = groups.find(([, items]) => items.some(([p]) => (p ? location.pathname.startsWith(`${base}/${p}`) : location.pathname === base)));
+    if (active && closed[active[0]]) toggleGroup(active[0]);
+  }, [location.pathname]);
 
-  const sidebar = (
-    <Box sx={{ width: SIDEBAR, p: 2, display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <Box sx={{ px: 1, pt: 0.5 }}><GymBrand gym={gym} height={28} maxWidth={200} onClick={() => navigate(base)} /></Box>
-      {gym?.logoUrl && <Typography variant="caption" color="text.secondary" sx={{ px: 1, mt: 0.8 }}>{gym.name}</Typography>}
-      <Box sx={{ px: 1, mt: 0.5 }}><StatusChip label={`${ROLE_LABEL[role]} portal`} color={role === 'admin' ? 'amber' : role === 'receptionist' ? 'blue' : 'grey'} /></Box>
+  const isActive = (path) => (path ? location.pathname.startsWith(`${base}/${path}`) : location.pathname === base);
+  const sidebar = (compact) => (
+    <Box sx={{ width: compact ? RAIL : SIDEBAR, p: compact ? 1.25 : 2, display: 'flex', flexDirection: 'column', height: '100%', transition: 'width .2s' }}>
+      <Stack direction="row" alignItems="flex-start" justifyContent={compact ? 'center' : 'space-between'} spacing={1}>
+        {!compact && <Box sx={{ px: 1, pt: 0.5, minWidth: 0 }}><GymBrand gym={gym} height={28} maxWidth={170} onClick={() => navigate(base)} /></Box>}
+        {!mobile && (
+          <Tooltip title={compact ? 'Expand sidebar' : 'Collapse sidebar'} placement="right">
+            <IconButton size="small" onClick={() => setMini(!compact)} aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'} sx={{ border: `1px solid ${brand.line}`, mt: 0.5, flex: 'none' }}>
+              {compact ? <KeyboardDoubleArrowRight fontSize="small" /> : <KeyboardDoubleArrowLeft fontSize="small" />}
+            </IconButton>
+          </Tooltip>
+        )}
+      </Stack>
+      {!compact && gym?.logoUrl && <Typography variant="caption" color="text.secondary" sx={{ px: 1, mt: 0.8 }}>{gym.name}</Typography>}
+      {!compact && <Box sx={{ px: 1, mt: 0.5 }}><StatusChip label={`${ROLE_LABEL[role]} portal`} color={role === 'admin' ? 'amber' : role === 'receptionist' ? 'blue' : 'grey'} /></Box>}
       <Box component="nav" aria-label="Main menu" sx={{ mt: 1 }}>
-        {groups.map(([group, items], gi) => (
-          <Box key={group} sx={{ mt: gi ? 1.5 : 0.5 }}>
-            {groups.length > 1 && (
-              <Typography sx={{ px: 1.5, pb: 0.5, fontSize: 10.5, fontWeight: 800, letterSpacing: 0.9, textTransform: 'uppercase', color: 'text.secondary' }}>{group}</Typography>
-            )}
-            <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
-              {items.map(([path, label, Icon]) => (
-                <ListItemButton key={path} component={NavLink} to={path ? `${base}/${path}` : base} end={!path} selected={path ? location.pathname.startsWith(`${base}/${path}`) : location.pathname === base} sx={{ py: 0.7 }}>
-                  <ListItemIcon sx={{ minWidth: 36, color: brand.ink }}><Icon fontSize="small" /></ListItemIcon>
-                  <ListItemText primary={label} primaryTypographyProps={{ fontWeight: 600, fontSize: 14 }} />
-                </ListItemButton>
-              ))}
-            </List>
-          </Box>
-        ))}
+        {groups.map(([group, items], gi) => {
+          const hasActive = items.some(([p]) => isActive(p));
+          const open = compact || groups.length === 1 || !closed[group];
+          return (
+            <Box key={group} sx={{ mt: gi ? (compact ? 0.75 : 1) : 0.5, ...(compact && gi ? { pt: 0.75, borderTop: `1px solid ${brand.line}` } : {}) }}>
+              {!compact && groups.length > 1 && (
+                <Box
+                  component="button"
+                  type="button"
+                  onClick={() => toggleGroup(group)}
+                  aria-expanded={open}
+                  sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', px: 1.5, py: 0.6, borderRadius: 1.5, color: 'text.secondary', '&:hover': { bgcolor: brand.fill, color: brand.ink }, '&:focus-visible': { outline: `2px solid ${brand.yellow}` } }}
+                >
+                  <Typography component="span" sx={{ fontSize: 10.5, fontWeight: 800, letterSpacing: 0.9, textTransform: 'uppercase', color: hasActive && !open ? brand.yellowInk : 'inherit' }}>{group}</Typography>
+                  <ExpandMore sx={{ fontSize: 18, transition: 'transform .2s', transform: open ? 'rotate(0deg)' : 'rotate(-90deg)' }} />
+                </Box>
+              )}
+              <Collapse in={open} timeout="auto">
+                <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                  {items.map(([path, label, Icon]) => {
+                    const btn = (
+                      <ListItemButton key={path} component={NavLink} to={path ? `${base}/${path}` : base} end={!path} selected={isActive(path)} aria-label={compact ? label : undefined} sx={{ py: 0.7, justifyContent: compact ? 'center' : 'flex-start', px: compact ? 1 : 2 }}>
+                        <ListItemIcon sx={{ minWidth: compact ? 0 : 36, color: brand.ink }}><Icon fontSize="small" /></ListItemIcon>
+                        {!compact && <ListItemText primary={label} primaryTypographyProps={{ fontWeight: 600, fontSize: 14 }} />}
+                      </ListItemButton>
+                    );
+                    return compact ? <Tooltip key={path} title={label} placement="right">{btn}</Tooltip> : btn;
+                  })}
+                </List>
+              </Collapse>
+            </Box>
+          );
+        })}
       </Box>
       <Box sx={{ mt: 'auto', pt: 2, borderTop: `1px solid ${brand.line}` }}>
-        <Button fullWidth variant="outlined" startIcon={<LogoutOutlined />} onClick={signOut}>Log out</Button>
+        {compact ? (
+          <Tooltip title="Log out" placement="right"><IconButton onClick={signOut} aria-label="Log out" sx={{ display: 'flex', mx: 'auto' }}><LogoutOutlined /></IconButton></Tooltip>
+        ) : (
+          <Button fullWidth variant="outlined" startIcon={<LogoutOutlined />} onClick={signOut}>Log out</Button>
+        )}
       </Box>
     </Box>
   );
@@ -156,9 +225,9 @@ export default function AppShell() {
     <TitleContext.Provider value={setHead}>
       <Box sx={{ display: 'flex', minHeight: '100vh' }}>
         {mobile ? (
-          <Drawer open={open} onClose={() => setOpen(false)}>{sidebar}</Drawer>
+          <Drawer open={open} onClose={() => setOpen(false)}>{sidebar(false)}</Drawer>
         ) : (
-          <Box component="nav" sx={{ width: SIDEBAR, flex: 'none', borderRight: `1px solid ${brand.line}`, position: 'sticky', top: 0, height: '100vh', overflowY: 'auto' }}>{sidebar}</Box>
+          <Box sx={{ width: mini ? RAIL : SIDEBAR, flex: 'none', borderRight: `1px solid ${brand.line}`, position: 'sticky', top: 0, height: '100vh', overflowY: 'auto', overflowX: 'hidden', transition: 'width .2s' }}>{sidebar(mini)}</Box>
         )}
         <Box component="main" sx={{ flex: 1, minWidth: 0, px: { xs: 2, md: 3.5 }, py: { xs: 2, md: 3 } }}>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 2.5, gap: 2, flexWrap: 'wrap' }}>
