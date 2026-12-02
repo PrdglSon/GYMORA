@@ -14,10 +14,10 @@ import { initials } from '../../utils/format';
 import { brand } from '../../theme';
 
 const OPTIONS = [
-  ['member', 'Member', 'Check in, programs, progress and payments', PersonOutline],
-  ['coach', 'Coach', 'Schedule, clients and availability', SportsOutlined],
-  ['staff', 'Staff', 'Front desk: check-ins, billing and POS', BadgeOutlined],
-  ['admin', 'Administrator', 'Gym owner or manager: full access', AdminPanelSettingsOutlined],
+  ['member', 'Gym Member', 'Check in, programs, progress and payments', PersonOutline],
+  ['coach', 'Fitness Coach', 'Schedule, clients and availability', SportsOutlined],
+  ['staff', 'Front Desk Staff', 'Check-ins, billing and POS', BadgeOutlined],
+  ['admin', 'Gym Administrator', 'Gym owner or manager: full access', AdminPanelSettingsOutlined],
 ];
 
 const SIGNUP = {

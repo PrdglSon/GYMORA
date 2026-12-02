@@ -9,11 +9,11 @@ import { errMsg } from '../../api';
 import useFetch from '../../hooks/useFetch';
 
 const COPY = {
-  admin: { line1: 'Administrator', accent: 'login', sub: 'For gym owners and managers. Full access to members, coaches, programs, billing, reports, settings and audit logs.', note: 'Administrator accounts are created when a gym is registered, or by an existing administrator. Front-desk staff should use the Staff login.' },
-  staff: { line1: 'Staff', accent: 'login', sub: 'For front-desk staff. Check members in, record payments and sales, restock products and answer support requests.', note: 'New staff accounts can log in once the gym administrator approves them. Owners and managers use the Administrator login.' },
-  coach: { line1: 'Coach', accent: 'login', sub: 'See your schedule, clients and programs, update your availability and track client progress.', note: 'New coach accounts can log in once the gym administrator approves them.' },
+  admin: { line1: 'Gym Administrator', accent: 'login', sub: 'For gym owners and managers. Full access to members, coaches, programs, billing, reports, settings and audit logs.', note: 'Administrator accounts are created when a gym is registered, or by an existing administrator. Front desk staff should use the Front Desk Staff login.' },
+  staff: { line1: 'Front Desk Staff', accent: 'login', sub: 'For the gym’s front desk team. Check members in, record payments and sales, restock products and answer support requests.', note: 'New staff accounts can log in once the gym administrator approves them. Owners and managers use the Gym Administrator login.' },
+  coach: { line1: 'Fitness Coach', accent: 'login', sub: 'See your schedule, clients and programs, update your availability and track client progress.', note: 'New coach accounts can log in once the gym administrator approves them.' },
   member: { line1: 'Welcome', accent: 'back', sub: 'Check in, join programs, track your progress and stay connected with your gym community.', note: 'New member? Find your gym on the home page and join online.' },
-  platform: { line1: 'Platform', accent: 'admin', sub: 'Review gym registrations and manage gyms on the GYMORA platform.', note: 'For the GYMORA platform owner only.' },
+  platform: { line1: 'Platform', accent: 'administrator', sub: 'Review gym registrations and manage gyms on the GYMORA platform.', note: 'For the GYMORA platform owner only.' },
 };
 
 export default function PortalLogin({ portal }) {

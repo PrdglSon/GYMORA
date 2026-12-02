@@ -86,7 +86,7 @@ export default function GymPage() {
                       </Stack>
                       <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 2.5 }} flexWrap="wrap" useFlexGap>
                         <Typography variant="body2" color="text.secondary">Already with {gym.name}? Log in as</Typography>
-                        {[['member', 'Member'], ['coach', 'Coach'], ['staff', 'Staff']].map(([p, label], i) => (
+                        {[['member', 'Member'], ['coach', 'Coach'], ['staff', 'Front Desk Staff']].map(([p, label], i) => (
                           <Stack key={p} direction="row" alignItems="center" spacing={1}>
                             {i > 0 && <Box sx={{ width: 4, height: 4, borderRadius: '50%', bgcolor: brand.line }} />}
                             <Link component={RouterLink} to={`/${p}/login?gym=${slug}`} variant="body2" fontWeight={700} underline="hover">{label}</Link>

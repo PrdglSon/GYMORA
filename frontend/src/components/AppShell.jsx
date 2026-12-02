@@ -37,7 +37,7 @@ import GymBrand from './GymBrand';
 import NotificationsMenu from './NotificationsMenu';
 import ChangePasswordDialog from './ChangePasswordDialog';
 import { UserAvatar, StatusChip } from './ui';
-import { useAuth, homeFor, portalOf } from '../context/AuthContext';
+import { useAuth, homeFor, portalOf, ROLE_NAMES } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import api, { errMsg } from '../api';
 import { brand } from '../theme';
@@ -72,7 +72,7 @@ const NAV = {
   receptionist: onlyPages(ADMIN_GROUPS, STAFF_PAGES),
   platform: [['Platform', [['', 'Gyms', ApartmentOutlined]]]],
 };
-const ROLE_LABEL = { member: 'Member', coach: 'Coach', admin: 'Administrator', receptionist: 'Staff', platform: 'Platform Admin' };
+const ROLE_LABEL = ROLE_NAMES;
 const SIDEBAR = 252;
 const RAIL = 76;
 const store = {
@@ -175,7 +175,7 @@ export default function AppShell() {
         )}
       </Stack>
       {!compact && gym?.logoUrl && <Typography variant="caption" color="text.secondary" sx={{ px: 1, mt: 0.8 }}>{gym.name}</Typography>}
-      {!compact && <Box sx={{ px: 1, mt: 0.5 }}><StatusChip label={`${ROLE_LABEL[role]} portal`} color={role === 'admin' ? 'amber' : role === 'receptionist' ? 'blue' : 'grey'} /></Box>}
+      {!compact && <Box sx={{ px: 1, mt: 0.5 }}><StatusChip label={ROLE_LABEL[role]} color={role === 'admin' ? 'amber' : role === 'receptionist' ? 'blue' : 'grey'} /></Box>}
       <Box component="nav" aria-label="Main menu" sx={{ mt: 1 }}>
         {groups.map(([group, items], gi) => {
           const hasActive = items.some(([p]) => isActive(p));

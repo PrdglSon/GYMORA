@@ -14,7 +14,7 @@ import DeleteAccountDialog from '../../components/DeleteAccountDialog';
 import useDraft, { keepOpenOnTapOutside } from '../../hooks/useDraft';
 
 const GOALS = ['Any', 'Weight Loss', 'Muscle Gain', 'Strength', 'General Fitness', 'Endurance', 'Flexibility'];
-const ROLE_LABEL = { admin: 'Administrator', receptionist: 'Staff' };
+const ROLE_LABEL = { admin: 'Gym Administrator', receptionist: 'Front Desk Staff' };
 const splitList = (v) => v.split(',').map((x) => x.trim()).filter(Boolean);
 
 function GymInfo({ gym, onSaved }) {
@@ -312,7 +312,7 @@ function Staff() {
   };
   return (
     <Section title="Staff accounts" action={<Button variant="contained" onClick={() => { setOpen(true); setTemp(''); }}>+ Add staff</Button>}>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Administrators can use every page. Staff accounts handle the front desk: members, attendance, billing, POS, inventory, equipment, incidents, support and community. Add coaches from the Coaches page.</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Gym Administrators can use every page. Front Desk Staff accounts handle the front desk: members, attendance, billing, POS, inventory, equipment, incidents, support and community. Add coaches from the Coaches page.</Typography>
       {pending.length > 0 && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           <Typography variant="body2" fontWeight={800} sx={{ mb: 1 }}>{pending.length} staff account request{pending.length > 1 ? 's' : ''} waiting for approval</Typography>

@@ -1,3 +1,4 @@
+import { ROLE_NAMES } from '../../context/AuthContext';
 import { useEffect, useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 import { Box, Button, Chip, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
@@ -7,7 +8,7 @@ import { DataState, Section, Empty } from '../../components/ui';
 import { fdt } from '../../utils/format';
 
 const LIMIT = 200;
-const ROLE_LABEL = { admin: 'Administrator', receptionist: 'Staff', coach: 'Coach', member: 'Member', platform: 'Platform Admin', system: 'System' };
+const ROLE_LABEL = { ...ROLE_NAMES, system: 'System' };
 
 export default function AuditLogs() {
   usePageTitle('Audit Logs', 'Track system activities and changes made by users.');

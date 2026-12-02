@@ -4,12 +4,14 @@ import api, { getToken, setToken, setPortal } from '../api';
 const AuthContext = createContext(null);
 const EMPTY = { accountType: null, role: null, account: null, gym: null };
 
+export const ROLE_NAMES = { platform: 'Platform Administrator', admin: 'Gym Administrator', receptionist: 'Front Desk Staff', coach: 'Fitness Coach', member: 'Gym Member' };
+
 export const PORTALS = {
-  admin: { role: 'admin', label: 'Administrator', home: '/admin' },
-  staff: { role: 'receptionist', label: 'Staff', home: '/staff' },
-  coach: { role: 'coach', label: 'Coach', home: '/coach' },
-  member: { role: 'member', label: 'Member', home: '/member' },
-  platform: { role: 'platform', label: 'Platform Admin', home: '/platform' },
+  admin: { role: 'admin', label: ROLE_NAMES.admin, home: '/admin' },
+  staff: { role: 'receptionist', label: ROLE_NAMES.receptionist, home: '/staff' },
+  coach: { role: 'coach', label: ROLE_NAMES.coach, home: '/coach' },
+  member: { role: 'member', label: ROLE_NAMES.member, home: '/member' },
+  platform: { role: 'platform', label: ROLE_NAMES.platform, home: '/platform' },
 };
 
 export const homeFor = (role) => ({ platform: '/platform', admin: '/admin', receptionist: '/staff', coach: '/coach', member: '/member' })[role] || '/';

@@ -30,8 +30,8 @@ export function StatCard({ label, value, sub, delta, deltaLabel = 'vs yesterday'
   return (
     <Card sx={{ height: '100%' }}>
       <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-        <Typography variant="body2" fontWeight={600}>{label}</Typography>
-        <Typography sx={{ fontSize: 24, fontWeight: 800, my: 0.5, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
+        <Typography sx={{ fontSize: 11, fontWeight: 800, letterSpacing: 0.6, textTransform: 'uppercase', color: 'text.secondary' }}>{label}</Typography>
+        <Typography sx={{ fontSize: 26, fontWeight: 800, my: 0.5, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
         {d !== null && delta ? (
           <Typography variant="caption" color="text.secondary">
             <Box component="span" sx={{ color: d >= 0 ? brand.green : brand.orange, fontWeight: 700 }}>{d >= 0 ? '+' : ''}{d}%</Box> {deltaLabel}
@@ -47,10 +47,15 @@ export function StatCard({ label, value, sub, delta, deltaLabel = 'vs yesterday'
 export function Section({ title, action, children, sx, contentSx }) {
   return (
     <Card sx={{ height: '100%', ...sx }}>
-      <CardContent sx={{ p: 2, '&:last-child': { pb: 2 }, ...contentSx }}>
+      <CardContent sx={{ p: { xs: 2, md: 2.5 }, '&:last-child': { pb: { xs: 2, md: 2.5 } }, ...contentSx }}>
         {(title || action) && (
-          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5, gap: 1, flexWrap: 'wrap' }}>
-            {title && <Typography variant="h6">{title}</Typography>}
+          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.75, pb: title ? 1.25 : 0, borderBottom: title ? `1px solid ${brand.line}` : 0, gap: 1, flexWrap: 'wrap' }}>
+            {title && (
+              <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
+                <Box sx={{ width: 4, height: 18, borderRadius: 2, bgcolor: brand.yellow, flex: 'none' }} />
+                <Typography variant="h6">{title}</Typography>
+              </Stack>
+            )}
             {action}
           </Stack>
         )}
