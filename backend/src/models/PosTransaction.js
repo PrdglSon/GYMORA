@@ -31,6 +31,7 @@ const schema = new mongoose.Schema(
       paidAt: Date,
     },
     cashier: { type: ObjectId, ref: 'StaffAdmin' },
+    fromPreviousRecords: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

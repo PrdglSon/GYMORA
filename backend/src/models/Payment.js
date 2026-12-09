@@ -20,6 +20,7 @@ const schema = new mongoose.Schema(
     paymentMethod: { type: String, enum: PAYMENT_METHODS, default: 'Cash' },
     paymentDate: Date,
     referenceNumber: String,
+    fromPreviousRecords: { type: Boolean, default: false },
     online: {
       provider: String,
       checkoutId: String,

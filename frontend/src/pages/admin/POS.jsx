@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Autocomplete, Box, Button, ButtonBase, CircularProgress, Link, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Button, ButtonBase, CircularProgress, Link, Card, CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, MenuItem, Stack, Switch, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import { QRCodeSVG } from 'qrcode.react';
 import api, { errMsg, fileUrl } from '../../api';
@@ -18,6 +18,13 @@ import { NameField } from '../../components/ContactFields';
 const SWATCH = ['#2B2B2B', '#E8A400', '#B0262B', '#7A4A2A', '#2B6CB0', '#D9572B', '#4B4B4B', '#1E7A4C'];
 const ONLINE_ORDER = ['gcash', 'card', 'paymaya', 'grab_pay', 'qrph'];
 const CHANNEL = { card: 'Card', gcash: 'GCash', paymaya: 'Maya', grab_pay: 'GrabPay', qrph: 'QR Ph' };
+const PAST_METHODS = ['Cash', 'GCash', 'Card', 'Other'];
+const localNow = () => {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+};
+const PastChip = () => <Chip size="small" label="From previous records" sx={{ ml: 0.5, height: 20, fontSize: 11, bgcolor: brand.orangeSoft, color: brand.orange, fontWeight: 700 }} />;
 const methodText = (t) => (t.paymentMethod === 'Online' ? `${CHANNEL[t.online?.channel] || 'Online'} (PayMongo)` : t.paymentMethod);
 
 function OnlinePayDialog({ tx, channel, onPaid, onClose }) {
@@ -92,6 +99,7 @@ function TxReceipt({ tx, gym, cashier, onClose, title, primary }) {
           <DialogTitle>{title || 'Receipt'} · {tx.transactionNo}</DialogTitle>
           <DialogContent>
             <Typography variant="caption" color="text.secondary">{gym?.name} · {fdt(tx.transactionDate)} · Cashier {cashier} · {tx.customerName}</Typography>
+            {tx.fromPreviousRecords && <Alert severity="info" sx={{ mt: 1, py: 0 }}>Sale entered later from the gym’s previous records.</Alert>}
             <Table size="small" sx={{ mt: 1 }}><TableBody>
               {(tx.items || []).map((i, k) => <TableRow key={k}><TableCell>{i.itemName} × {i.quantity}</TableCell><TableCell align="right">{peso(i.price * i.quantity)}</TableCell></TableRow>)}
               <TableRow><TableCell>Subtotal</TableCell><TableCell align="right">{peso(tx.subtotal)}</TableCell></TableRow>
@@ -125,7 +133,7 @@ function Recent({ gym, role }) {
     setBusy(true);
     try {
       await api.post(`/pos/transactions/${voiding._id}/void`, { reason: reason || undefined });
-      toast(`${voiding.transactionNo} voided and stock returned`);
+      toast(voiding.fromPreviousRecords ? `${voiding.transactionNo} voided` : `${voiding.transactionNo} voided and stock returned`);
       setVoiding(null);
       setReason('');
       list.reload();
@@ -136,7 +144,7 @@ function Recent({ gym, role }) {
     }
   };
   return (
-    <Section title="Recent transactions" action={<TextField select size="small" value={days} onChange={(e) => setDays(e.target.value)} sx={{ width: 150 }} inputProps={{ 'aria-label': 'Period' }}>{[[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']].map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}</TextField>}>
+    <Section title="Recent transactions" action={<TextField select size="small" value={days} onChange={(e) => setDays(e.target.value)} sx={{ width: 150 }} inputProps={{ 'aria-label': 'Period' }}>{[[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [730, 'Last 2 years']].map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}</TextField>}>
       <DataState {...list} onRetry={list.reload}>
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small">
@@ -151,7 +159,7 @@ function Recent({ gym, role }) {
                   <TableCell>{methodText(t)}</TableCell>
                   <TableCell align="right"><b>{peso(t.totalAmount)}</b>{t.discount > 0 && <Typography variant="caption" display="block" color="text.secondary">−{peso(t.discount)}</Typography>}</TableCell>
                   <TableCell>{cashierName(t)}</TableCell>
-                  <TableCell><StatusChip label={t.status} /></TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}><StatusChip label={t.status} />{t.fromPreviousRecords && <PastChip />}</TableCell>
                   <TableCell>
                     <Stack direction="row" spacing={0.5}>
                       <Button size="small" onClick={() => setView(t)}>Receipt</Button>
@@ -169,7 +177,7 @@ function Recent({ gym, role }) {
       <Dialog open={!!voiding} onClose={() => setVoiding(null)} maxWidth="xs" fullWidth>
         <DialogTitle>Void {voiding?.transactionNo}?</DialogTitle>
         <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Products go back to stock and linked payments are marked void.</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{voiding?.fromPreviousRecords ? 'Linked payments are marked void. Stock does not change because this sale was entered from previous records.' : 'Products go back to stock and linked payments are marked void.'}</Typography>
           <TextField fullWidth label="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}><Button variant="outlined" onClick={() => setVoiding(null)}>Cancel</Button><Button variant="contained" color="error" disabled={busy} onClick={doVoid}>Void</Button></DialogActions>
@@ -200,9 +208,11 @@ export default function POS() {
   const [receipt, setReceipt] = useState(null);
   const [busy, setBusy] = useState(false);
   const [onlineTx, setOnlineTx] = useState(null);
+  const [past, setPast] = useState(false);
+  const [saleDate, setSaleDate] = useState('');
   const onlineOn = !!gym?.paymongo?.enabled;
   const channels = onlineOn ? ONLINE_ORDER.filter((c) => (gym.paymongo.methods || []).includes(c)) : ['gcash', 'card'];
-  const isOnline = method !== 'Cash';
+  const isOnline = !past && method !== 'Cash';
   const discounts = gym?.settings?.discounts || [];
   const walkInFee = gym?.settings?.walkInFee || 0;
   const walkInStudentFee = gym?.settings?.walkInStudentFee ?? walkInFee;
@@ -213,7 +223,7 @@ export default function POS() {
   const services = [
     { key: 'walkin', itemType: 'Walk-in Pass', guestType: 'Regular', name: 'Walk-in Day Pass · Regular', price: walkInFee, sub: 'Service' },
     { key: 'walkin-student', itemType: 'Walk-in Pass', guestType: 'Student', name: 'Walk-in Day Pass · Student', price: walkInStudentFee, sub: 'Service' },
-    ...(plans.data || []).filter((p) => p.status === 'Active').map((p) => ({ key: p._id, itemType: 'Membership', planId: p._id, name: `${p.planName} membership`, price: p.price, sub: `${p.duration} days${p.isStudentPlan ? ' · verified students' : ''}`, isStudentPlan: p.isStudentPlan })),
+    ...(past ? [] : plans.data || []).filter((p) => p.status === 'Active').map((p) => ({ key: p._id, itemType: 'Membership', planId: p._id, name: `${p.planName} membership`, price: p.price, sub: `${p.duration} days${p.isStudentPlan ? ' · verified students' : ''}`, isStudentPlan: p.isStudentPlan })),
   ];
 
   const rate = disc >= 0 ? Math.min(Math.max(Number(discounts[disc]?.rate) || 0, 0), 0.5) : 0;
@@ -233,7 +243,7 @@ export default function POS() {
         return c;
       }
       if (ex) {
-        if (item.itemType === 'Product' && ex.qty >= item.stock) {
+        if (item.itemType === 'Product' && !past && ex.qty >= item.stock) {
           toast(`Only ${item.stock} in stock`, 'error');
           return c;
         }
@@ -246,7 +256,7 @@ export default function POS() {
     if (i.key !== key) return [i];
     const n = i.qty + d;
     if (n <= 0) return [];
-    if (i.itemType === 'Product' && n > i.stock) {
+    if (i.itemType === 'Product' && !past && n > i.stock) {
       toast(`Only ${i.stock} in stock`, 'error');
       return [i];
     }
@@ -280,9 +290,10 @@ export default function POS() {
         customerName: member ? undefined : customerName || undefined,
         discountRate: rate,
         discountLabel: d?.label,
-        paymentMethod: isOnline ? 'Online' : 'Cash',
+        paymentMethod: past ? method : isOnline ? 'Online' : 'Cash',
         onlineChannel: isOnline ? method : undefined,
-        amountTendered: method === 'Cash' ? Number(tendered) : undefined,
+        amountTendered: method === 'Cash' && !past ? Number(tendered) : undefined,
+        saleDate: past ? new Date(saleDate).toISOString() : undefined,
       });
       if (data.status === 'Pending') {
         setOnlineTx(data);
@@ -295,6 +306,15 @@ export default function POS() {
       toast(errMsg(e), 'error');
     } finally {
       setBusy(false);
+    }
+  };
+  const togglePast = (on) => {
+    setPast(on);
+    setMethod('Cash');
+    setTendered('');
+    if (on) {
+      setSaleDate((d) => d || localNow());
+      setCart((c) => c.filter((i) => i.itemType !== 'Membership'));
     }
   };
   const me = account ? `${account.firstName} ${account.lastName}` : '';
@@ -329,8 +349,8 @@ export default function POS() {
             <DataState {...products} onRetry={products.reload}>
               <Box sx={{ display: 'grid', gap: 1.2, gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>
                 {tab === 'products' ? shown.map((p, i) => (
-                  <Card key={p._id} sx={{ opacity: p.stockQuantity <= 0 ? 0.45 : 1 }}>
-                    <ButtonBase disabled={p.stockQuantity <= 0} onClick={() => add({ key: p._id, itemType: 'Product', productId: p._id, name: p.productName, price: p.price, stock: p.stockQuantity })} sx={{ display: 'block', textAlign: 'left', width: '100%', p: 1.2 }}>
+                  <Card key={p._id} sx={{ opacity: p.stockQuantity <= 0 && !past ? 0.45 : 1 }}>
+                    <ButtonBase disabled={p.stockQuantity <= 0 && !past} onClick={() => add({ key: p._id, itemType: 'Product', productId: p._id, name: p.productName, price: p.price, stock: p.stockQuantity })} sx={{ display: 'block', textAlign: 'left', width: '100%', p: 1.2 }}>
                       {p.imageUrl ? <Box component="img" src={fileUrl(p.imageUrl)} alt="" sx={{ width: '100%', height: 84, objectFit: 'contain', mb: 1 }} />
                         : <Box sx={{ height: 84, borderRadius: 2, bgcolor: SWATCH[i % SWATCH.length], color: '#fff', display: 'grid', placeItems: 'center', mb: 1, fontFamily: DISPLAY_FONT, fontSize: 22 }}>{p.productName.split(' ').map((w) => w[0]).join('').slice(0, 3)}</Box>}
                       <Typography variant="body2" fontWeight={700}>{p.productName}</Typography>
@@ -357,6 +377,17 @@ export default function POS() {
           <Card sx={{ position: { md: 'sticky' }, top: 12 }}>
             <CardContent>
               <Stack direction="row" justifyContent="space-between" alignItems="center"><Typography variant="h6">Current sale</Typography><Button size="small" color="error" onClick={clear} disabled={!cart.length && !member}>Clear</Button></Stack>
+              {role === 'admin' && (
+                <Box sx={{ mt: 1, p: 1.25, borderRadius: 2, border: 1, borderColor: past ? brand.orange : 'divider', bgcolor: past ? brand.orangeSoft : 'transparent' }}>
+                  <FormControlLabel control={<Switch size="small" checked={past} onChange={(e) => togglePast(e.target.checked)} />} label={<Typography variant="body2" fontWeight={700}>Sale from previous records</Typography>} />
+                  {past && (
+                    <>
+                      <TextField sx={{ mt: 1 }} fullWidth size="small" type="datetime-local" label="Sale date and time" value={saleDate} onChange={(e) => setSaleDate(e.target.value)} InputLabelProps={{ shrink: true }} inputProps={{ max: localNow() }} />
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.75 }}>For sales written in the gym’s logbook or receipts before using GYMORA. The sale is saved with this date, does not change today’s stock, and is marked “From previous records.” Add past memberships from Members → Existing member.</Typography>
+                    </>
+                  )}
+                </Box>
+              )}
               <Autocomplete sx={{ mt: 1.5 }} options={memberOpts} value={member} filterOptions={(x) => x} getOptionLabel={(m) => `${m.memberCode} · ${m.name}`} isOptionEqualToValue={(a, b) => a._id === b._id}
                 onInputChange={(_, v) => findMembers(v)} onChange={(_, v) => setMember(v)} renderInput={(p) => <TextField {...p} label="Member (optional)" size="small" />} noOptionsText="Type at least 2 letters" />
               {!member && <NameField sx={{ mt: 1 }} size="small" fullWidth label="Customer name (blank = Walk-in)" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />}
@@ -388,11 +419,14 @@ export default function POS() {
               </Box>
               <Typography variant="body2" fontWeight={700} sx={{ mt: 1.5, mb: 1 }}>Payment method</Typography>
               <ToggleButtonGroup exclusive fullWidth size="small" value={method} onChange={(_, v) => v && setMethod(v)} color="secondary">
-                <ToggleButton value="Cash">Cash</ToggleButton>
-                {channels.map((c) => <ToggleButton key={c} value={c} disabled={!onlineOn}>{CHANNEL[c]}</ToggleButton>)}
+                {past ? PAST_METHODS.map((m) => <ToggleButton key={m} value={m}>{m}</ToggleButton>) : [
+                  <ToggleButton key="Cash" value="Cash">Cash</ToggleButton>,
+                  ...channels.map((c) => <ToggleButton key={c} value={c} disabled={!onlineOn}>{CHANNEL[c]}</ToggleButton>),
+                ]}
               </ToggleButtonGroup>
-              {!onlineOn && <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.75 }}>{role === 'admin' ? 'Connect PayMongo in System Settings → Online payments to accept GCash and card.' : 'GCash and card turn on once the administrator connects PayMongo.'}</Typography>}
-              {method === 'Cash' ? (
+              {past && method === 'GCash' && <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.75 }}>Also add this amount to the GCash tally for that day in Reports so it is counted as GCash, not Cash.</Typography>}
+              {!past && !onlineOn && <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.75 }}>{role === 'admin' ? 'Connect PayMongo in System Settings → Online payments to accept GCash and card.' : 'GCash and card turn on once the administrator connects PayMongo.'}</Typography>}
+              {past ? null : method === 'Cash' ? (
                 <>
                   <TextField sx={{ mt: 1.5 }} fullWidth size="small" label="Amount tendered" type="number" value={tendered} onChange={(e) => setTendered(e.target.value)} inputProps={{ min: 0, step: 0.01 }} />
                   <Stack direction="row" spacing={0.5} sx={{ mt: 1 }} flexWrap="wrap" useFlexGap>
@@ -405,7 +439,7 @@ export default function POS() {
               )}
               {needMember && <Typography variant="caption" display="block" sx={{ color: brand.red, mt: 1 }}>Choose the member to sell a membership.</Typography>}
               {studentBlocked && <Typography variant="caption" display="block" sx={{ color: brand.red, mt: 1 }}>The student plan needs a verified school ID.</Typography>}
-              <Button fullWidth sx={{ mt: 2 }} variant="contained" color="secondary" disabled={busy || !cart.length || needMember || studentBlocked || (method === 'Cash' && (tendered === '' || change < 0))} onClick={complete}>{isOnline ? `Pay with ${CHANNEL[method]} · ${peso(total)}` : `Complete sale · ${peso(total)}`}</Button>
+              <Button fullWidth sx={{ mt: 2 }} variant="contained" color="secondary" disabled={busy || !cart.length || needMember || studentBlocked || (past ? !saleDate : method === 'Cash' && (tendered === '' || change < 0))} onClick={complete}>{past ? `Save past sale · ${peso(total)}` : isOnline ? `Pay with ${CHANNEL[method]} · ${peso(total)}` : `Complete sale · ${peso(total)}`}</Button>
             </CardContent>
           </Card>
         </Box>
