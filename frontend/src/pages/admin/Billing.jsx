@@ -18,7 +18,7 @@ import GcashTally from '../../components/GcashTally';
 import { isoDay } from '../../utils/format';
 
 const CHANNEL = { card: 'Card', gcash: 'GCash', paymaya: 'Maya', grab_pay: 'GrabPay', qrph: 'QR Ph' };
-const TABS = [['all', 'All'], ['Membership', 'Membership'], ['Walk-in', 'Walk-in'], ['Other', 'Other'], ['Unpaid', 'Unpaid'], ['Void', 'Void']];
+const TABS = [['all', 'All'], ['Membership', 'Membership'], ['Walk-in', 'Walk-in'], ['Retail', 'Retail (POS)'], ['Other', 'Other'], ['Unpaid', 'Unpaid'], ['Void', 'Void']];
 const METHODS = ['Cash', 'GCash', 'Card', 'Other'];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -172,8 +172,8 @@ export default function Billing() {
                   <TableRow key={p._id} hover>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{p.receiptNo}</TableCell>
                     <TableCell><b>{p.payerName}</b>{p.member?.memberCode && <Typography variant="caption" display="block" color="text.secondary">{p.member.memberCode}</Typography>}</TableCell>
-                    <TableCell>{p.description}</TableCell>
-                    <TableCell>{p.paymentType}</TableCell>
+                    <TableCell>{p.description}{p.fromPreviousRecords && <Typography variant="caption" display="block" sx={{ color: brand.orange, fontWeight: 700 }}>From previous records</Typography>}</TableCell>
+                    <TableCell>{p.paymentType}{p.isPos && <Typography variant="caption" display="block" color="text.secondary">Point of Sale</Typography>}</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{fdate(p.paymentDate || p.createdAt)}</TableCell>
                     <TableCell>{p.paymentMethod}{p.paymentMethod === 'Online' && p.online?.channel ? ` · ${CHANNEL[p.online.channel] || p.online.channel}` : ''}{p.status === 'Unpaid' && p.online?.checkoutId && <Typography variant="caption" display="block" color="text.secondary">Started online payment</Typography>}{p.referenceNumber && <Typography variant="caption" display="block" color="text.secondary">Ref {p.referenceNumber}</Typography>}</TableCell>
                     <TableCell align="right"><b>{peso(p.amount)}</b></TableCell>
@@ -183,7 +183,7 @@ export default function Billing() {
                         {p.status === 'Unpaid' && p.online?.checkoutId && <Button size="small" onClick={() => act(async () => { const { data } = await api.post(`/online-payments/${p._id}/verify`); toast(data.status === 'Paid' ? `${data.receiptNo} confirmed as paid online` : 'Not paid yet on PayMongo', data.status === 'Paid' ? 'success' : 'info'); reload(); })}>Check online</Button>}
                         {p.status === 'Unpaid' && <Button size="small" variant="contained" onClick={() => { setSettle(p); setSettleF({ paymentMethod: p.referenceNumber ? 'GCash' : 'Cash', referenceNumber: p.referenceNumber || '' }); }}>{p.referenceNumber ? 'Verify & mark paid' : 'Mark paid'}</Button>}
                         {p.status === 'Paid' && <Button size="small" startIcon={<ReceiptIcon />} onClick={() => setReceipt(p)}>Receipt</Button>}
-                        {role === 'admin' && p.status !== 'Void' && !p.posTransaction && <Button size="small" color="error" onClick={() => setVoiding(p)}>Void</Button>}
+                        {role === 'admin' && p.status !== 'Void' && !p.posTransaction && !p.isPos && <Button size="small" color="error" onClick={() => setVoiding(p)}>Void</Button>}
                       </Stack>
                     </TableCell>
                   </TableRow>

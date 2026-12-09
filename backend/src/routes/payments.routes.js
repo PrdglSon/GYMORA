@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { Payment, PosTransaction, Membership, nextCode } from '../models/index.js';
+import { Payment, PosTransaction, PosItem, Membership, nextCode } from '../models/index.js';
 import { protect, allow, STAFF } from '../middleware/auth.js';
 import { ah, ApiError, requireFields, notFound, paging, escapeRegex } from '../utils/http.js';
 import { settlePayment, cancelMembership } from '../utils/membership.js';
@@ -12,10 +12,56 @@ import { startOfDay, addDays, endOfDay } from '../utils/dates.js';
 const r = Router();
 r.use(protect, allow(...STAFF));
 
+const POS_STATUS = { Paid: 'Completed', Void: 'Void' };
+
+async function posRows(req, want) {
+  const filter = { gym: req.gymId, productAmount: { $gt: 0 } };
+  if (req.query.status) {
+    if (!POS_STATUS[req.query.status]) return { rows: [], total: 0 };
+    filter.status = POS_STATUS[req.query.status];
+  } else filter.status = { $in: ['Completed', 'Void'] };
+  if (req.query.member) filter.member = req.query.member;
+  if (req.query.from || req.query.to) {
+    filter.transactionDate = {};
+    if (req.query.from) filter.transactionDate.$gte = startOfDay(new Date(`${req.query.from}T00:00:00`));
+    if (req.query.to) filter.transactionDate.$lte = endOfDay(new Date(`${req.query.to}T00:00:00`));
+  }
+  if (req.query.q) {
+    const rx = new RegExp(escapeRegex(req.query.q), 'i');
+    filter.$or = [{ customerName: rx }, { transactionNo: rx }, { referenceNumber: rx }];
+  }
+  const [txs, total] = await Promise.all([
+    PosTransaction.find(filter).sort({ transactionDate: -1 }).limit(want).populate('member', 'memberCode').populate('cashier', 'firstName lastName').lean(),
+    PosTransaction.countDocuments(filter),
+  ]);
+  const lines = await PosItem.find({ transaction: { $in: txs.map((t) => t._id) }, itemType: 'Product' }).lean();
+  const rows = txs.map((t) => ({
+    _id: `pos-${t._id}`,
+    isPos: true,
+    receiptNo: t.transactionNo,
+    payerName: t.customerName,
+    member: t.member,
+    description: lines.filter((l) => String(l.transaction) === String(t._id)).map((l) => `${l.itemName} ×${l.quantity}`).join(', ') || 'Products',
+    paymentType: 'Retail',
+    paymentDate: t.transactionDate,
+    createdAt: t.createdAt,
+    paymentMethod: t.paymentMethod,
+    online: t.online,
+    referenceNumber: t.referenceNumber,
+    amount: t.productAmount,
+    status: t.status === 'Completed' ? 'Paid' : 'Void',
+    fromPreviousRecords: t.fromPreviousRecords,
+    recordedBy: t.cashier,
+  }));
+  return { rows, total };
+}
+
 r.get('/', ah(async (req, res) => {
   const { limit, skip } = paging(req.query, 100);
+  const want = skip + limit;
+  const type = req.query.paymentType;
   const filter = { gym: req.gymId };
-  if (req.query.paymentType) filter.paymentType = req.query.paymentType;
+  if (type) filter.paymentType = type;
   if (req.query.status) filter.status = req.query.status;
   if (req.query.member) filter.member = req.query.member;
   if (req.query.from || req.query.to) {
@@ -28,11 +74,16 @@ r.get('/', ah(async (req, res) => {
     const rx = new RegExp(escapeRegex(req.query.q), 'i');
     filter.$or = [{ payerName: rx }, { receiptNo: rx }, { referenceNumber: rx }];
   }
-  const [items, total] = await Promise.all([
-    Payment.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).populate('member', 'memberCode').populate('recordedBy', 'firstName lastName').lean(),
-    Payment.countDocuments(filter),
+  const withPayments = type !== 'Retail';
+  const withPos = !type || type === 'Retail';
+  const [pays, payTotal, pos] = await Promise.all([
+    withPayments ? Payment.find(filter).sort({ paymentDate: -1, createdAt: -1 }).limit(want).populate('member', 'memberCode').populate('recordedBy', 'firstName lastName').lean() : [],
+    withPayments ? Payment.countDocuments(filter) : 0,
+    withPos ? posRows(req, want) : { rows: [], total: 0 },
   ]);
-  res.json({ items, total });
+  const when = (x) => new Date(x.paymentDate || x.createdAt).getTime();
+  const items = [...pays, ...pos.rows].sort((a, b) => when(b) - when(a)).slice(skip, skip + limit);
+  res.json({ items, total: payTotal + pos.total });
 }));
 
 r.get('/summary', ah(async (req, res) => {
