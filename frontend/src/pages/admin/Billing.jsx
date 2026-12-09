@@ -28,7 +28,7 @@ function printReceipt(gym, p) {
   const row = (a, b) => `<tr><td>${esc(a)}</td><td style="text-align:right">${esc(b)}</td></tr>`;
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.receiptNo)}</title><style>body{font-family:monospace;font-size:12px;padding:12px;max-width:300px;margin:auto}h3,p{text-align:center;margin:4px 0}table{width:100%;border-collapse:collapse}td{padding:2px 0}hr{border:none;border-top:1px dashed #000}</style></head><body>
 <h3>${esc(gym?.name)}</h3><p>${esc(gym?.address || '')}</p><hr/>
-<table>${row('Receipt', p.receiptNo)}${row('Date', fdt(p.paymentDate || p.createdAt))}${row('Payer', p.payerName)}${p.member?.memberCode ? row('Member ID', p.member.memberCode) : ''}${row('Type', p.paymentType)}</table><hr/>
+<table>${row('Receipt', p.receiptNo)}${row('Date', p.fromPreviousRecords ? fdate(p.paymentDate) : fdt(p.paymentDate || p.createdAt))}${row('Payer', p.payerName)}${p.member?.memberCode ? row('Member ID', p.member.memberCode) : ''}${row('Type', p.paymentType)}</table><hr/>
 <table>${row(p.description, peso(p.amount))}</table><hr/>
 <table>${row('TOTAL', peso(p.amount))}${row('Method', p.paymentMethod)}${p.referenceNumber ? row('Reference', p.referenceNumber) : ''}${row('Status', p.status)}</table><hr/>
 <p>Thank you!</p><script>window.onload=function(){window.print()}</script></body></html>`);

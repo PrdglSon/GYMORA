@@ -11,7 +11,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import AddIcon from '@mui/icons-material/Add';
 import { usePageTitle, useBase } from '../../components/AppShell';
 import { DataState, Empty, Section, StatusChip } from '../../components/ui';
-import { peso, fdt } from '../../utils/format';
+import { peso, fdt, fdate } from '../../utils/format';
 import { brand, DISPLAY_FONT } from '../../theme';
 import { NameField } from '../../components/ContactFields';
 
@@ -19,11 +19,16 @@ const SWATCH = ['#2B2B2B', '#E8A400', '#B0262B', '#7A4A2A', '#2B6CB0', '#D9572B'
 const ONLINE_ORDER = ['gcash', 'card', 'paymaya', 'grab_pay', 'qrph'];
 const CHANNEL = { card: 'Card', gcash: 'GCash', paymaya: 'Maya', grab_pay: 'GrabPay', qrph: 'QR Ph' };
 const PAST_METHODS = ['Cash', 'GCash', 'Card', 'Other'];
-const localNow = () => {
+const localToday = () => {
   const d = new Date();
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-  return d.toISOString().slice(0, 16);
+  return d.toISOString().slice(0, 10);
 };
+const pastDate = (day) => {
+  const d = new Date(`${day}T12:00:00`);
+  return d > new Date() ? new Date() : d;
+};
+const txWhen = (t) => (t.fromPreviousRecords ? fdate(t.transactionDate) : fdt(t.transactionDate));
 const PastChip = () => <Chip size="small" label="From previous records" sx={{ ml: 0.5, height: 20, fontSize: 11, bgcolor: brand.orangeSoft, color: brand.orange, fontWeight: 700 }} />;
 const methodText = (t) => (t.paymentMethod === 'Online' ? `${CHANNEL[t.online?.channel] || 'Online'} (PayMongo)` : t.paymentMethod);
 
@@ -98,7 +103,7 @@ function TxReceipt({ tx, gym, cashier, onClose, title, primary }) {
         <>
           <DialogTitle>{title || 'Receipt'} · {tx.transactionNo}</DialogTitle>
           <DialogContent>
-            <Typography variant="caption" color="text.secondary">{gym?.name} · {fdt(tx.transactionDate)} · Cashier {cashier} · {tx.customerName}</Typography>
+            <Typography variant="caption" color="text.secondary">{gym?.name} · {txWhen(tx)} · Cashier {cashier} · {tx.customerName}</Typography>
             {tx.fromPreviousRecords && <Alert severity="info" sx={{ mt: 1, py: 0 }}>Sale entered later from the gym’s previous records.</Alert>}
             <Table size="small" sx={{ mt: 1 }}><TableBody>
               {(tx.items || []).map((i, k) => <TableRow key={k}><TableCell>{i.itemName} × {i.quantity}</TableCell><TableCell align="right">{peso(i.price * i.quantity)}</TableCell></TableRow>)}
@@ -153,7 +158,7 @@ function Recent({ gym, role }) {
               {list.data?.items.map((t) => (
                 <TableRow key={t._id} hover>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{t.transactionNo}</TableCell>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{fdt(t.transactionDate)}</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{txWhen(t)}</TableCell>
                   <TableCell>{t.customerName}</TableCell>
                   <TableCell sx={{ maxWidth: 260 }}><Typography variant="caption">{t.items.map((i) => `${i.itemName} ×${i.quantity}`).join(', ')}</Typography></TableCell>
                   <TableCell>{methodText(t)}</TableCell>
@@ -293,7 +298,7 @@ export default function POS() {
         paymentMethod: past ? method : isOnline ? 'Online' : 'Cash',
         onlineChannel: isOnline ? method : undefined,
         amountTendered: method === 'Cash' && !past ? Number(tendered) : undefined,
-        saleDate: past ? new Date(saleDate).toISOString() : undefined,
+        saleDate: past ? pastDate(saleDate).toISOString() : undefined,
       });
       if (data.status === 'Pending') {
         setOnlineTx(data);
@@ -313,7 +318,7 @@ export default function POS() {
     setMethod('Cash');
     setTendered('');
     if (on) {
-      setSaleDate((d) => d || localNow());
+      setSaleDate((d) => d || localToday());
       setCart((c) => c.filter((i) => i.itemType !== 'Membership'));
     }
   };
@@ -382,7 +387,7 @@ export default function POS() {
                   <FormControlLabel control={<Switch size="small" checked={past} onChange={(e) => togglePast(e.target.checked)} />} label={<Typography variant="body2" fontWeight={700}>Sale from previous records</Typography>} />
                   {past && (
                     <>
-                      <TextField sx={{ mt: 1 }} fullWidth size="small" type="datetime-local" label="Sale date and time" value={saleDate} onChange={(e) => setSaleDate(e.target.value)} InputLabelProps={{ shrink: true }} inputProps={{ max: localNow() }} />
+                      <TextField sx={{ mt: 1 }} fullWidth size="small" type="date" label="Sale date" value={saleDate} onChange={(e) => setSaleDate(e.target.value)} InputLabelProps={{ shrink: true }} inputProps={{ max: localToday() }} />
                       <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.75 }}>For sales written in the gym’s logbook or receipts before using GYMORA. The sale is saved with this date, does not change today’s stock, and is marked “From previous records.” Add past memberships from Members → Existing member.</Typography>
                     </>
                   )}
