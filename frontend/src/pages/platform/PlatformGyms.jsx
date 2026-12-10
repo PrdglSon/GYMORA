@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
 import { Box, Button, Link, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import api, { errMsg } from '../../api';
 import { Alert, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
@@ -7,8 +8,6 @@ import { useToast } from '../../context/ToastContext';
 import { usePageTitle } from '../../components/AppShell';
 import { ConfirmDialog, DataState, Grid, Section, StatCard, StatusChip, Empty } from '../../components/ui';
 import { fdate } from '../../utils/format';
-import { LineChart, DonutChart } from '../../components/Charts';
-import { brand } from '../../theme';
 
 const STATUS_COLOR = { active: 'green', pending: 'amber', suspended: 'red' };
 
@@ -83,25 +82,6 @@ export default function PlatformGyms() {
         <StatCard label="Waiting for approval" value={s.data?.pending ?? '—'} sub="Review below" subColor={s.data?.pending ? 'warning.main' : undefined} />
         <StatCard label="User accounts" value={s.data?.accounts ?? '—'} sub="Across all gyms" />
       </Grid>
-      {s.data?.growth && (
-        <Grid cols={{ xs: 1, md: '2fr 1fr 1fr' }}>
-          <Section title="Platform growth · last 6 months">
-            <LineChart legend height={210} labels={s.data.growth.labels} series={[{ label: 'New gyms', data: s.data.growth.gyms, color: brand.yellow }, { label: 'New members', data: s.data.growth.members, color: brand.blue }]} />
-          </Section>
-          <Section title="Accounts by type">
-            <DonutChart center={s.data.accounts} sub="accounts" segments={Object.entries(s.data.accountsByType).map(([label, value], i) => ({ label, value, color: [brand.orange, brand.purple, brand.green, brand.blue][i] }))} />
-          </Section>
-          <Section title="Largest gyms by members">
-            <Table size="small">
-              <TableBody>
-                {s.data.topGyms.map((g, i) => <TableRow key={g.name + i}><TableCell sx={{ pl: 0 }}>{i + 1}. {g.name}</TableCell><TableCell align="right" sx={{ pr: 0, fontWeight: 700 }}>{g.members}</TableCell></TableRow>)}
-              </TableBody>
-            </Table>
-            {!s.data.topGyms.length && <Empty>No members yet.</Empty>}
-            <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>Gym sales and member details stay private to each gym.</Typography>
-          </Section>
-        </Grid>
-      )}
       {(g.data || []).some((x) => x.status === 'pending') && (
         <Section title="New gym registrations waiting for approval">
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>These gyms can't log in or appear on GYMORA until you approve them. The owner gets an email once approved.</Typography>
@@ -170,6 +150,7 @@ export default function PlatformGyms() {
                         {x.status !== 'active' && <Button size="small" variant="contained" onClick={() => apply(x, 'active')} disabled={busy}>{x.status === 'pending' ? 'Approve' : 'Reactivate'}</Button>}
                         {x.status !== 'suspended' && <Button size="small" color="error" onClick={() => setConfirm(x)} disabled={busy}>{x.status === 'pending' ? 'Reject' : 'Suspend'}</Button>}
                         {x.status === 'suspended' && <Button size="small" color="error" variant="outlined" onClick={() => { setDel(x); setTyped(''); }} disabled={busy}>Delete</Button>}
+                        <Button size="small" variant="outlined" startIcon={<DownloadOutlined />} onClick={() => exportData(x)} sx={{ whiteSpace: 'nowrap' }}>Download data</Button>
                       </Stack>
                     </TableCell>
                   </TableRow>

@@ -32,8 +32,9 @@ function gymModels() {
 r.get('/gyms/:id/export', ah(async (req, res) => {
   const gym = await Gym.findById(req.params.id).lean();
   if (!gym) throw notFound('Gym');
+  delete gym.kioskKey;
   const data = { exportedAt: new Date(), gym };
-  for (const M of gymModels()) data[M.collection.collectionName] = await M.find({ gym: gym._id }).lean();
+  for (const M of gymModels()) data[M.collection.collectionName] = (await M.find({ gym: gym._id }).lean()).map(({ qrToken, ...rest }) => rest);
   res.setHeader('Content-Disposition', `attachment; filename="gymora-${gym.slug}-export.json"`);
   res.json(data);
 }));
