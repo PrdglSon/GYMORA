@@ -555,7 +555,7 @@ export default function Settings() {
       </Tabs>
       {tab === 2 && <Plans />}
       {tab === 3 && <Staff />}
-      {[0, 1, 5, 6].includes(tab) && (
+      {[0, 1, 4, 5].includes(tab) && (
         <DataState {...g} onRetry={g.reload}>
           {g.data && (
             <>
