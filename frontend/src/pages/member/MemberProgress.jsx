@@ -11,7 +11,7 @@ import { LineChart } from '../../components/Charts';
 import { fdate, fdm, isoDay } from '../../utils/format';
 import { brand } from '../../theme';
 
-const blank = () => ({ recordDate: isoDay(), weight: '', bodyFat: '', remarks: '' });
+const blank = () => ({ recordDate: isoDay(), weight: '', remarks: '' });
 
 export default function MemberProgress() {
   usePageTitle('Progress', "Track your performance and see how far you've come.");
@@ -26,7 +26,6 @@ export default function MemberProgress() {
   const withW = list.filter((r) => r.weight != null);
   const first = withW[0];
   const last = withW[withW.length - 1];
-  const lastFat = [...list].reverse().find((r) => r.bodyFat != null);
   const change = first && last && first !== last ? Math.round((last.weight - first.weight) * 10) / 10 : null;
   const earned = (badges.data?.badges || []).filter((b) => b.earned).length;
 
@@ -37,8 +36,8 @@ export default function MemberProgress() {
 
   const save = async (e) => {
     e.preventDefault();
-    if (!f.weight && !f.bodyFat) {
-      toast('Enter at least a weight or body fat value.', 'error');
+    if (!f.weight) {
+      toast('Enter your weight.', 'error');
       return;
     }
     setSaving(true);
@@ -46,7 +45,6 @@ export default function MemberProgress() {
       await api.post('/progress/me', {
         recordDate: f.recordDate || undefined,
         weight: f.weight ? Number(f.weight) : undefined,
-        bodyFat: f.bodyFat ? Number(f.bodyFat) : undefined,
         remarks: f.remarks || undefined,
       });
       toast('Progress saved');
@@ -72,23 +70,20 @@ export default function MemberProgress() {
 
   return (
     <Stack spacing={2}>
-      <Grid cols={{ xs: 1, sm: 3 }}>
+      <Grid cols={{ xs: 1, sm: 2 }}>
         <StatCard label="Current weight" value={last ? `${last.weight} kg` : '—'} sub={change != null ? `${change > 0 ? '+' : ''}${change} kg since ${fdm(first.recordDate)}` : 'Log your first measurement'} />
-        <StatCard label="Body fat" value={lastFat ? `${lastFat.bodyFat}%` : '—'} sub={lastFat ? `as of ${fdate(lastFat.recordDate)}` : 'No record yet'} />
         <StatCard label="Visits" value={badges.data?.stats?.visits ?? '—'} sub={badges.data ? `${badges.data.stats.streak}-day streak · ${earned}/${badges.data.badges.length} badges` : ''} />
       </Grid>
 
       <Grid cols={{ xs: 1, md: '2fr 1fr' }}>
-        <Section title="Weight & body fat">
+        <Section title="Weight">
           <DataState {...records} onRetry={records.reload}>
-            {list.length > 1 ? (
+            {withW.length > 1 ? (
               <LineChart
-                legend
                 height={240}
-                labels={list.map((r) => fdm(r.recordDate))}
+                labels={withW.map((r) => fdm(r.recordDate))}
                 series={[
-                  { label: 'Weight (kg)', data: list.map((r) => r.weight ?? null), color: brand.orange, fill: true },
-                  { label: 'Body fat (%)', data: list.map((r) => r.bodyFat ?? null), color: brand.yellow },
+                  { label: 'Weight (kg)', data: withW.map((r) => r.weight), color: brand.orange, fill: true },
                 ]}
               />
             ) : (
@@ -100,7 +95,6 @@ export default function MemberProgress() {
           <Stack component="form" spacing={2} onSubmit={save}>
             <TextField label="Date" type="date" value={f.recordDate} onChange={(e) => setF({ ...f, recordDate: e.target.value })} InputLabelProps={{ shrink: true }} inputProps={{ max: isoDay() }} />
             <TextField label="Weight (kg)" type="number" inputProps={{ step: 0.1, min: 20, max: 400 }} value={f.weight} onChange={(e) => setF({ ...f, weight: e.target.value })} />
-            <TextField label="Body fat (%)" type="number" inputProps={{ step: 0.1, min: 2, max: 70 }} value={f.bodyFat} onChange={(e) => setF({ ...f, bodyFat: e.target.value })} />
             <TextField label="Remarks" placeholder="e.g. Squat 5x5 at 80 kg" value={f.remarks} onChange={(e) => setF({ ...f, remarks: e.target.value })} multiline minRows={2} />
             <Button type="submit" variant="contained" disabled={saving}>Save record</Button>
           </Stack>
@@ -134,7 +128,6 @@ export default function MemberProgress() {
               <TableRow>
                 <TableCell>Date</TableCell>
                 <TableCell>Weight</TableCell>
-                <TableCell>Body fat</TableCell>
                 <TableCell>Logged by</TableCell>
                 <TableCell>Remarks</TableCell>
                 <TableCell />
@@ -145,7 +138,6 @@ export default function MemberProgress() {
                 <TableRow key={r._id}>
                   <TableCell>{fdate(r.recordDate)}</TableCell>
                   <TableCell>{r.weight != null ? `${r.weight} kg` : '—'}</TableCell>
-                  <TableCell>{r.bodyFat != null ? `${r.bodyFat}%` : '—'}</TableCell>
                   <TableCell>{r.recordedByType === 'Member' ? 'You' : r.coach ? `Coach ${r.coach.firstName}` : 'Staff'}</TableCell>
                   <TableCell sx={{ color: 'text.secondary' }}>{r.remarks || '—'}</TableCell>
                   <TableCell align="right">
