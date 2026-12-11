@@ -126,7 +126,7 @@ export default function PlatformGyms() {
               <TableHead>
                 <TableRow>
                   <TableCell>Gym</TableCell><TableCell>Owner</TableCell><TableCell>City</TableCell><TableCell>Est. members</TableCell>
-                  <TableCell align="right">Members</TableCell><TableCell>Registered</TableCell><TableCell>Status</TableCell><TableCell />
+                  <TableCell>Registered</TableCell><TableCell>Status</TableCell><TableCell />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -142,7 +142,6 @@ export default function PlatformGyms() {
                     </TableCell>
                     <TableCell>{x.city || '—'}</TableCell>
                     <TableCell>{x.estimatedMembers || '—'}</TableCell>
-                    <TableCell align="right">{x.members}</TableCell>
                     <TableCell>{fdate(x.createdAt)}</TableCell>
                     <TableCell><StatusChip label={x.status} color={STATUS_COLOR[x.status]} /></TableCell>
                     <TableCell>
